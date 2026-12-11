@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Học nguyên âm tiếng Hàn</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #dceeff, #f5e6ff);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.game {
+    background: white;
+    width: 100%;
+    max-width: 480px;
+    padding: 30px;
+    border-radius: 25px;
+    text-align: center;
+    box-shadow: 0 10px 30px #0002;
+}
+
+h1 {
+    color: #7655bd;
+}
+
+.subtitle {
+    color: #888;
+}
+
+.score {
+    display: flex;
+    justify-content: space-between;
+    margin: 25px 0;
+    color: #7655bd;
+    font-weight: bold;
+}
+
+.progress {
+    height: 9px;
+    background: #eee;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.bar {
+    height: 100%;
+    width: 0%;
+    background: #a98be8;
+    transition: 0.3s;
+}
+
+.category {
+    margin-top: 25px;
+    color: #999;
+}
+
+.letter {
+    font-size: 110px;
+    color: #7655bd;
+    margin: 15px;
+}
+
+.question {
+    font-size: 18px;
+    color: #555;
+}
+
+.answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+button {
+    border: none;
+    padding: 15px;
+    border-radius: 14px;
+    font-size: 17px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.answer {
+    background: #f0ebff;
+    color: #7655bd;
+}
+
+.answer:hover {
+    background: #ded1ff;
+}
+
+.correct {
+    background: #b8f0cb !important;
+    color: #176b36;
+}
+
+.wrong {
+    background: #ffcaca !important;
+    color: #a32a2a;
+}
+
+#feedback {
+    margin: 20px 0;
+    font-weight: bold;
+    min-height: 25px;
+}
+
+.next, .restart {
+    background: #8564cc;
+    color: white;
+    width: 100%;
+    margin-top: 15px;
+}
+
+.hidden {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+<h1>한국어 모음 🌷</h1>
+<p class="subtitle">Cùng học 21 nguyên âm tiếng Hàn nhé!</p>
+
+<div class="score">
+    <span>Điểm: <span id="score">0</span></span>
+    <span>Câu: <span id="number">1</span>/21</span>
+</div>
+
+<div class="progress">
+    <div class="bar" id="bar"></div>
+</div>
+
+<div id="quiz">
+
+<p class="category" id="category"></p>
+
+<div class="letter" id="letter">ㅏ</div>
+
+<p class="question">Nguyên âm này được đọc như thế nào?</p>
+
+<div class="answers" id="answers"></div>
+
+<p id="feedback"></p>
+
+<button class="next hidden" id="next">
+Câu tiếp theo →
+</button>
+
+</div>
+
+<div id="result" class="hidden">
+    <h2>🎉 Hoàn thành!</h2>
+    <h1 id="finalScore"></h1>
+    <p id="message"></p>
+    <button class="restart" onclick="restartGame()">
+        Chơi lại
+    </button>
+</div>
+
+</div>
+
+<script>
+
+const vowels = [
+
+{letter:"ㅏ", sound:"a", type:"Nguyên âm cơ bản"},
+{letter:"ㅑ", sound:"ya", type:"Nguyên âm cơ bản"},
+{letter:"ㅓ", sound:"eo", type:"Nguyên âm cơ bản"},
+{letter:"ㅕ", sound:"yeo", type:"Nguyên âm cơ bản"},
+{letter:"ㅗ", sound:"o", type:"Nguyên âm cơ bản"},
+{letter:"ㅛ", sound:"yo", type:"Nguyên âm cơ bản"},
+{letter:"ㅜ", sound:"u", type:"Nguyên âm cơ bản"},
+{letter:"ㅠ", sound:"yu", type:"Nguyên âm cơ bản"},
+{letter:"ㅡ", sound:"eu", type:"Nguyên âm cơ bản"},
+{letter:"ㅣ", sound:"i", type:"Nguyên âm cơ bản"},
+
+{letter:"ㅐ", sound:"ae", type:"Nguyên âm ghép"},
+{letter:"ㅒ", sound:"yae", type:"Nguyên âm ghép"},
+{letter:"ㅔ", sound:"e", type:"Nguyên âm ghép"},
+{letter:"ㅖ", sound:"ye", type:"Nguyên âm ghép"},
+{letter:"ㅘ", sound:"wa", type:"Nguyên âm ghép"},
+{letter:"ㅙ", sound:"wae", type:"Nguyên âm ghép"},
+{letter:"ㅚ", sound:"oe", type:"Nguyên âm ghép"},
+{letter:"ㅝ", sound:"wo", type:"Nguyên âm ghép"},
+{letter:"ㅞ", sound:"we", type:"Nguyên âm ghép"},
+{letter:"ㅟ", sound:"wi", type:"Nguyên âm ghép"},
+{letter:"ㅢ", sound:"ui", type:"Nguyên âm ghép"}
+
+];
+
+let questions = [];
+let current = 0;
+let score = 0;
+let answered = false;
+
+function shuffle(array) {
+    return array.sort(() => Math.random() - 0.5);
+}
+
+function startGame() {
+    questions = shuffle([...vowels]);
+    current = 0;
+    score = 0;
+
+    document.getElementById("quiz").classList.remove("hidden");
+    document.getElementById("result").classList.add("hidden");
+
+    showQuestion();
+}
+
+function showQuestion() {
+
+    answered = false;
+
+    const q = questions[current];
+
+    document.getElementById("score").innerText = score;
+    document.getElementById("number").innerText = current + 1;
+    document.getElementById("bar").style.width =
+        (current / 21 * 100) + "%";
+
+    document.getElementById("letter").innerText = q.letter;
+    document.getElementById("category").innerText = q.type;
+
+    document.getElementById("feedback").innerText = "";
+    document.getElementById("next").classList.add("hidden");
+
+    let options = shuffle([
+        q.sound,
+        ...shuffle(vowels.filter(v => v.sound !== q.sound))
+        .slice(0, 3).map(v => v.sound)
+    ]);
+
+    const container = document.getElementById("answers");
+    container.innerHTML = "";
+
+    options.forEach(option => {
+
+        const button = document.createElement("button");
+        button.className = "answer";
+        button.innerText = option;
+
+        button.onclick = () => checkAnswer(button, option, q);
+
+        container.appendChild(button);
+    });
+}
+
+function checkAnswer(button, answer, q) {
+
+    if (answered) return;
+
+    answered = true;
+
+    const buttons = document.querySelectorAll(".answer");
+
+    buttons.forEach(btn => {
+        btn.disabled = true;
+
+        if (btn.innerText === q.sound) {
+            btn.classList.add("correct");
+        }
+    });
+
+    if (answer === q.sound) {
+        score++;
+        document.getElementById("feedback").innerText =
+            "🎉 Chính xác! Rất tốt!";
+    } else {
+        button.classList.add("wrong");
+        document.getElementById("feedback").innerText =
+            "Chưa đúng! Đáp án là: " + q.sound;
+    }
+
+    document.getElementById("score").innerText = score;
+
+    document.getElementById("next").classList.remove("hidden");
+}
+
+document.getElementById("next").onclick = () => {
+
+    current++;
+
+    if (current < questions.length) {
+        showQuestion();
+    } else {
+        finishGame();
+    }
+};
+
+function finishGame() {
+
+    document.getElementById("quiz").classList.add("hidden");
+    document.getElementById("result").classList.remove("hidden");
+
+    document.getElementById("finalScore").innerText =
+        score + "/21 điểm";
+
+    let message = "";
+
+    if (score === 21) {
+        message = "Xuất sắc! Bạn đã thuộc tất cả nguyên âm!";
+    } else if (score >= 15) {
+        message = "Rất tốt! Hãy tiếp tục luyện tập nhé!";
+    } else {
+        message = "Cố lên! Học lại một lần nữa nhé!";
+    }
+
+    document.getElementById("message").innerText = message;
+}
+
+function restartGame() {
+    startGame();
+}
+
+startGame();
+
+</script>
+
+</body>
+</html>
